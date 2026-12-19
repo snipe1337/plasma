@@ -1,0 +1,18 @@
+[package]
+name = "plasma-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "native ratatui live monitoring dashboard for plasma"
+
+[dependencies]
+plasma-core.workspace = true
+plasma-ipc.workspace = true
+plasma-daemon.workspace = true
+tokio.workspace = true
+ratatui.workspace = true
+crossterm.workspace = true
+chrono.workspace = true
