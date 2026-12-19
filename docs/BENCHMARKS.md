@@ -16,6 +16,12 @@ all numbers below are **real measured results** from running `scripts/benchmark.
 
 source: `./plasma benchmark` (25 warm iterations on ubuntu vps, `linux / x86_64`)
 
+- os: ubuntu 26.04.1 lts (resolute raccoon) `x86_64`
+- kernel: linux `7.0.0-1015-oracle` (kvm/qemu)
+- cpu: amd epyc 7551 32-core (2 vcpu) @ 2.00 ghz
+- ram: 7.75 gib (swap disabled)
+- disk: 44.03 gib ext4
+
 | metric | measured value | notes |
 |---|---|---|
 | binary size | **8.7 mb** | single native executable, no node.js runtime required |
