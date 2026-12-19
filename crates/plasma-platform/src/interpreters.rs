@@ -391,10 +391,14 @@ pub fn resolve_interpreter(
         }
     };
 
-    // verify interpreter availability in PATH
+    // verify interpreter availability in PATH (with python <-> python3 fallback
+    // so explicit `"exec_interpreter": "python"` from pm2 dumps works on ubuntu/debian).
     if interpreter != "none" && which(&interpreter).is_none() {
-        // fall back for `.cmd`/`.bat` scripts on windows
-        if cfg!(windows) && matches!(ext.as_str(), ".cmd" | ".bat") {
+        if interpreter == "python" && which("python3").is_some() {
+            interpreter = "python3".to_string();
+        } else if interpreter == "python3" && which("python").is_some() {
+            interpreter = "python".to_string();
+        } else if cfg!(windows) && matches!(ext.as_str(), ".cmd" | ".bat") {
             interpreter = "cmd.exe".to_string();
         } else {
             return Err(PlasmaError::InterpreterNotFound(interpreter));
