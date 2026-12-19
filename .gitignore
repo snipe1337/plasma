@@ -7,6 +7,7 @@
 *.pid
 *.log
 *.lock
+!Cargo.lock
 dump.plasma
 dump.plasma.bak
 
