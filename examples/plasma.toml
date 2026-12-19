@@ -1,0 +1,58 @@
+# example plasma.toml configuration
+# made by ryze (github.com/snipe1337) · discord.gg/cse · https://grave.lat
+
+[[apps]]
+name = "api"
+namespace = "prod"
+script = "./server.js"
+exec_mode = "fork"
+instances = 1
+watch = false
+autorestart = true
+min_uptime = "5s"
+max_restarts = 16
+exp_backoff_restart_delay = 100
+backoff_jitter = 0.2
+max_memory_restart = "512M"
+kill_signal = "SIGTERM"
+kill_timeout = 5000
+treekill = true
+
+[apps.env]
+NODE_ENV = "production"
+PORT = "${PORT:-3000}"
+
+[apps.logs]
+merge_logs = true
+log_type = "raw"
+log_date_format = "%Y-%m-%dT%H:%M:%S"
+max_size_bytes = 52428800
+max_files = 10
+retention_days = 14
+compress = true
+rate_limit_lines_per_sec = 0
+
+[apps.health]
+interval_secs = 15
+timeout_secs = 5
+retries = 3
+grace_period_secs = 10
+restart_on_failure = true
+
+[apps.health.probe]
+type = "http"
+url = "http://127.0.0.1:3000/health"
+expected_status = 200
+
+[apps.limits]
+priority = 0
+alert_cpu_percent = 85.0
+alert_memory_bytes = 419430400
+
+[deploy.production]
+user = "deploy"
+host = ["app.example.com"]
+ref = "origin/main"
+repo = "git@github.com:org/app.git"
+path = "/var/www/app"
+post-deploy = "npm ci && plasma reload plasma.toml --env production"
