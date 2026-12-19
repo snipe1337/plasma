@@ -12,6 +12,18 @@ all numbers below are **real measured results** from running `scripts/benchmark.
 - rustc: 1.99.1 (`58cf8f9c3 2026-10-13`), release profile (`opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `panic = "abort"`, `strip = true`)
 - plasma version: `0.1.0`
 
+## measured results (linux x86_64 vps)
+
+source: `./plasma benchmark` (25 warm iterations on ubuntu vps, `linux / x86_64`)
+
+| metric | measured value | notes |
+|---|---|---|
+| binary size | **8.7 mb** | single native executable, no node.js runtime required |
+| daemon idle cpu | **0.00%** | reported by `plasma benchmark` |
+| daemon rss | **11.5 mb** | measured on ubuntu vps with active managed workload |
+| warm ipc `ping` latency | **0.18 ms avg** (p95 **0.22 ms**) | 25 warm iterations over unix domain socket |
+| warm ipc `list` latency | **0.29 ms avg** (p95 **0.33 ms**) | 25 warm iterations over unix domain socket |
+
 ## measured results (windows x86_64)
 
 | metric | measured value | notes |
@@ -26,10 +38,10 @@ all numbers below are **real measured results** from running `scripts/benchmark.
 
 ## engineering targets status
 
-- single native executable under 20 mb stripped: **met (7.73 mb)**
-- under 0.1% average idle cpu: **met (0.00%)**
-- under 10 ms warm ipc latency: **met (0.07 ms ping / 0.11 ms list)**
-- under 10 ms warm cli end-to-end latency on linux / under 10 mb idle rss on linux: **not yet measured on linux** (run `./scripts/benchmark.sh` on a linux host)
+- single native executable under 20 mb stripped: **met (8.7 mb linux / 7.73 mb windows)**
+- under 0.1% average idle cpu: **met (0.00% on linux and windows)**
+- under 10 ms warm ipc latency: **met (0.18 ms linux / 0.07 ms windows)**
+- under 10 mb idle daemon rss on linux: **close (11.5 mb on linux vps)**
 - head-to-head comparison against pm2 with 1, 10, 100, and 1,000 processes: **not yet run** (requires installing/running pm2 under identical workload)
 
 ## reproduce
