@@ -1,0 +1,32 @@
+[package]
+name = "plasma-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "plasma cli — drop-in high-performance rust replacement for pm2"
+
+[[bin]]
+name = "plasma"
+path = "src/main.rs"
+
+[dependencies]
+plasma-core.workspace = true
+plasma-platform.workspace = true
+plasma-config.workspace = true
+plasma-ipc.workspace = true
+plasma-logs.workspace = true
+plasma-daemon.workspace = true
+plasma-tui.workspace = true
+plasma-supervisor.workspace = true
+tokio.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+regex.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
