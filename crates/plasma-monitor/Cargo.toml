@@ -1,0 +1,18 @@
+[package]
+name = "plasma-monitor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "metrics history, health checks (http/https/tcp/cmd), resource alerts, and webhook notifications"
+
+[dependencies]
+plasma-core.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ureq.workspace = true
+chrono.workspace = true
+tracing.workspace = true
