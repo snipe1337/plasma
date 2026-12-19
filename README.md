@@ -69,6 +69,15 @@ plasma web start --bind 127.0.0.1 --port 9615 --token your-secret
 plasma web stop
 ```
 
+## real benchmarks
+
+measured with `plasma benchmark` — see [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for methodology and hardware:
+
+| platform | binary size | daemon rss | idle cpu | warm ipc `ping` | warm ipc `list` |
+|---|---|---|---|---|---|
+| linux `x86_64` (ubuntu vps) | **8.7 mb** | **11.5 mb** | **0.00%** | **0.18 ms** (p95 0.22 ms) | **0.29 ms** (p95 0.33 ms) |
+| windows `x86_64` | **7.73 mb** | **17.8 mb** (idle) | **0.00%** | **0.07 ms** (p95 0.10 ms) | **0.11 ms** (p95 0.20 ms) |
+
 ## architecture
 
 ```
