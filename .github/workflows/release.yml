@@ -1,0 +1,113 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            ext: tar.gz
+            bin: plasma
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            ext: tar.gz
+            bin: plasma
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            ext: tar.gz
+            bin: plasma
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            ext: tar.gz
+            bin: plasma
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: zip
+            bin: plasma.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: build release binary
+        run: cargo build --release -p plasma-cli --target ${{ matrix.target }}
+      - name: package unix archive
+        if: matrix.ext == 'tar.gz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="dist/plasma-${{ matrix.target }}"
+          mkdir -p "$STAGE"
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "$STAGE/"
+          cp README.md NOTICE.md "$STAGE/"
+          mkdir -p "$STAGE/examples"
+          cp examples/plasma.toml "$STAGE/examples/"
+          tar -czf "plasma-${{ matrix.target }}.tar.gz" -C "$STAGE" .
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "plasma-${{ matrix.target }}.tar.gz" > "plasma-${{ matrix.target }}.tar.gz.sha256"
+          else
+            shasum -a 256 "plasma-${{ matrix.target }}.tar.gz" > "plasma-${{ matrix.target }}.tar.gz.sha256"
+          fi
+      - name: package windows archive
+        if: matrix.ext == 'zip'
+        shell: pwsh
+        run: |
+          $stage = "dist/plasma-${{ matrix.target }}"
+          New-Item -ItemType Directory -Force -Path "$stage/examples" | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" "$stage/"
+          Copy-Item "README.md","NOTICE.md" "$stage/"
+          Copy-Item "examples/plasma.toml" "$stage/examples/"
+          $zip = "plasma-${{ matrix.target }}.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Out-File -Encoding ascii "$zip.sha256"
+      - name: upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: plasma-${{ matrix.target }}
+          path: |
+            plasma-${{ matrix.target }}.${{ matrix.ext }}
+            plasma-${{ matrix.target }}.${{ matrix.ext }}.sha256
+          if-no-files-found: error
+
+  publish:
+    name: publish github release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: generate combined checksums
+        run: |
+          ls -la artifacts
+          cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
+          cat artifacts/SHA256SUMS.txt
+      - name: create github release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: plasma ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          files: artifacts/*
