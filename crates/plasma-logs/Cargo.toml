@@ -1,0 +1,20 @@
+[package]
+name = "plasma-logs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "async log writer, rotation, gzip compression, rate limiting, tail reader, and crash ring buffer"
+
+[dependencies]
+plasma-core.workspace = true
+plasma-platform.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+flate2.workspace = true
+regex.workspace = true
+tracing.workspace = true
