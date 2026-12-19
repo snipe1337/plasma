@@ -1,0 +1,20 @@
+# rust build artifacts
+/target/
+**/*.rs.bk
+
+# plasma runtime state
+.plasma/
+*.pid
+*.log
+*.lock
+dump.plasma
+dump.plasma.bak
+
+# os & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp

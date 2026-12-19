@@ -1,0 +1,89 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/plasma-core",
+    "crates/plasma-platform",
+    "crates/plasma-config",
+    "crates/plasma-ipc",
+    "crates/plasma-logs",
+    "crates/plasma-monitor",
+    "crates/plasma-supervisor",
+    "crates/plasma-daemon",
+    "crates/plasma-tui",
+    "crates/plasma-web",
+    "crates/plasma-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "AGPL-3.0-or-later"
+authors = ["ryze <github.com/snipe1337>"]
+repository = "https://github.com/snipe1337/plasma"
+homepage = "https://grave.lat"
+description = "lightweight, high-performance process manager written in rust"
+keywords = ["process-manager", "pm2", "daemon", "supervisor", "cli"]
+categories = ["command-line-utilities", "development-tools", "os"]
+
+[workspace.dependencies]
+# internal crates
+plasma-core = { path = "crates/plasma-core" }
+plasma-platform = { path = "crates/plasma-platform" }
+plasma-config = { path = "crates/plasma-config" }
+plasma-ipc = { path = "crates/plasma-ipc" }
+plasma-logs = { path = "crates/plasma-logs" }
+plasma-monitor = { path = "crates/plasma-monitor" }
+plasma-supervisor = { path = "crates/plasma-supervisor" }
+plasma-daemon = { path = "crates/plasma-daemon" }
+plasma-tui = { path = "crates/plasma-tui" }
+plasma-web = { path = "crates/plasma-web" }
+
+# async & io
+tokio = { version = "1.43", features = ["rt-multi-thread", "net", "io-util", "io-std", "process", "signal", "sync", "time", "fs", "macros"] }
+tokio-stream = "0.1"
+futures-util = "0.3"
+
+# serialization & config
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+serde_yaml = "0.9"
+json5 = "0.4"
+
+# cli & tui
+clap = { version = "4.5", features = ["derive", "env"] }
+clap_complete = "4.5"
+ratatui = "0.29"
+crossterm = "0.28"
+
+# web & http
+axum = { version = "0.7", features = ["ws", "json"] }
+tower-http = { version = "0.6", features = ["fs", "cors"] }
+ureq = { version = "2.12", default-features = false, features = ["tls", "json"] }
+
+# system, fs, logs, time
+sysinfo = "0.33"
+notify = "7.0"
+regex = "1.11"
+flate2 = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+cron = "0.15"
+dirs = "5.0"
+base64 = "0.22"
+
+# errors & logging
+thiserror = "2.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# platform-specific
+[workspace.metadata]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
