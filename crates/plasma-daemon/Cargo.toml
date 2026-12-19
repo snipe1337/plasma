@@ -1,0 +1,23 @@
+[package]
+name = "plasma-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "background daemon host, ipc router, signal handling, and programmatic client api for plasma"
+
+[dependencies]
+plasma-core.workspace = true
+plasma-platform.workspace = true
+plasma-ipc.workspace = true
+plasma-logs.workspace = true
+plasma-supervisor.workspace = true
+plasma-web.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+chrono.workspace = true
+tracing.workspace = true
