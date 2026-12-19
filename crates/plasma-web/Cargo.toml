@@ -1,0 +1,18 @@
+[package]
+name = "plasma-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "optional lightweight self-hosted web dashboard for plasma (disabled by default)"
+
+[dependencies]
+plasma-core.workspace = true
+plasma-supervisor.workspace = true
+tokio.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
