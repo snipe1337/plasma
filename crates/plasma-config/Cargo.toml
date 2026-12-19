@@ -10,7 +10,6 @@ description = "toml/json/json5/yaml/pm2 ecosystem config loader, validation, env
 
 [dependencies]
 plasma-core.workspace = true
-plasma-platform.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true

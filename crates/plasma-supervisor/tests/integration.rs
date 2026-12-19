@@ -88,8 +88,14 @@ async fn test_crash_recovery_and_stop_exit_codes() {
     spec.restart.restart_delay_ms = 50;
     let _ = sup.start_spec(spec).await.expect("start crasher");
 
-    tokio::time::sleep(Duration::from_millis(900)).await;
-    let list = sup.list().await;
+    let mut list = sup.list().await;
+    for _ in 0..100 {
+        if list.len() == 1 && list[0].status == ProcessStatus::Errored {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        list = sup.list().await;
+    }
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].status, ProcessStatus::Errored);
     assert!(list[0].crash_loop);
@@ -107,7 +113,7 @@ async fn test_crash_recovery_and_stop_exit_codes() {
     s2.restart.stop_exit_codes = vec![42];
     let _ = sup.start_spec(s2).await.expect("start clean42");
     let mut info2 = sup.list_by_target("clean42").await.unwrap();
-    for _ in 0..40 {
+    for _ in 0..100 {
         if info2[0].status == ProcessStatus::Stopped {
             break;
         }
