@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "release tag (e.g. v0.1.1)"
+        description: "release tag (e.g. v0.1.0)"
         required: true
         type: string
 
@@ -24,27 +24,22 @@ jobs:
             target: x86_64-unknown-linux-gnu
             ext: tar.gz
             bin: plasma
-            deb_arch: amd64
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             ext: tar.gz
             bin: plasma
-            deb_arch: arm64
           - os: macos-latest
             target: aarch64-apple-darwin
             ext: tar.gz
             bin: plasma
-            deb_arch: ""
           - os: macos-latest
             target: x86_64-apple-darwin
             ext: tar.gz
             bin: plasma
-            deb_arch: ""
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             ext: zip
             bin: plasma.exe
-            deb_arch: ""
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -54,13 +49,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.target }}
-      - name: resolve version
-        id: ver
-        shell: bash
-        run: |
-          TAG="${{ inputs.tag || github.ref_name }}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
       - name: build release binary
         run: cargo build --release -p plasma-cli --target ${{ matrix.target }}
       - name: package unix archive
@@ -69,9 +57,10 @@ jobs:
         run: |
           set -euo pipefail
           STAGE="dist/plasma-${{ matrix.target }}"
-          mkdir -p "$STAGE/examples"
+          mkdir -p "$STAGE"
           cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "$STAGE/"
           cp README.md NOTICE.md "$STAGE/"
+          mkdir -p "$STAGE/examples"
           cp examples/plasma.toml "$STAGE/examples/"
           tar -czf "plasma-${{ matrix.target }}.tar.gz" -C "$STAGE" .
           if command -v sha256sum >/dev/null 2>&1; then
@@ -79,33 +68,6 @@ jobs:
           else
             shasum -a 256 "plasma-${{ matrix.target }}.tar.gz" > "plasma-${{ matrix.target }}.tar.gz.sha256"
           fi
-      - name: package debian (.deb)
-        if: matrix.deb_arch != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          VER="${{ steps.ver.outputs.version }}"
-          ARCH="${{ matrix.deb_arch }}"
-          PKG="plasma_${VER}_${ARCH}"
-          ROOT="deb/$PKG"
-          mkdir -p "$ROOT/DEBIAN" "$ROOT/usr/bin" "$ROOT/usr/share/doc/plasma/examples"
-          install -m 755 "target/${{ matrix.target }}/release/plasma" "$ROOT/usr/bin/plasma"
-          install -m 644 README.md NOTICE.md "$ROOT/usr/share/doc/plasma/"
-          install -m 644 examples/plasma.toml "$ROOT/usr/share/doc/plasma/examples/"
-          cat > "$ROOT/DEBIAN/control" <<EOF
-          Package: plasma
-          Version: ${VER}
-          Section: admin
-          Priority: optional
-          Architecture: ${ARCH}
-          Maintainer: ryze <github.com/snipe1337>
-          Homepage: https://grave.lat
-          Description: lightweight, high-performance process manager written in rust
-           Drop-in replacement for PM2 with native monitoring dashboard, crash-loop
-           recovery, health checks, built-in log rotation, and zero Node.js dependency.
-          EOF
-          dpkg-deb --build --root-owner-group "$ROOT" "${PKG}.deb"
-          sha256sum "${PKG}.deb" > "${PKG}.deb.sha256"
       - name: package windows archive
         if: matrix.ext == 'zip'
         shell: pwsh
@@ -126,8 +88,6 @@ jobs:
           path: |
             plasma-${{ matrix.target }}.${{ matrix.ext }}
             plasma-${{ matrix.target }}.${{ matrix.ext }}.sha256
-            plasma_*.deb
-            plasma_*.deb.sha256
           if-no-files-found: error
 
   publish:
@@ -135,38 +95,14 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
-      - name: generate checksums and package manifests
+      - name: generate combined checksums
         run: |
-          set -euo pipefail
-          TAG="${{ inputs.tag || github.ref_name }}"
-          VER="${TAG#v}"
-          cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
-
-          SHA_WIN=$(awk '{print $1}' artifacts/plasma-x86_64-pc-windows-msvc.zip.sha256)
-          SHA_LIN_X64=$(awk '{print $1}' artifacts/plasma-x86_64-unknown-linux-gnu.tar.gz.sha256)
-          SHA_LIN_ARM=$(awk '{print $1}' artifacts/plasma-aarch64-unknown-linux-gnu.tar.gz.sha256)
-          SHA_MAC_X64=$(awk '{print $1}' artifacts/plasma-x86_64-apple-darwin.tar.gz.sha256)
-          SHA_MAC_ARM=$(awk '{print $1}' artifacts/plasma-aarch64-apple-darwin.tar.gz.sha256)
-
-          # rendered scoop manifest
-          sed -e "s/0\.1\.0/${VER}/g" \
-              -e "s/REPLACE_WITH_SHA256/${SHA_WIN}/g" \
-              packaging/scoop/plasma.json > artifacts/plasma.scoop.json
-
-          # rendered homebrew formula
-          sed -e "s/0\.1\.0/${VER}/g" \
-              -e "s/REPLACE_WITH_MACOS_ARM64_SHA256/${SHA_MAC_ARM}/g" \
-              -e "s/REPLACE_WITH_MACOS_X64_SHA256/${SHA_MAC_X64}/g" \
-              -e "s/REPLACE_WITH_LINUX_ARM64_SHA256/${SHA_LIN_ARM}/g" \
-              -e "s/REPLACE_WITH_LINUX_X64_SHA256/${SHA_LIN_X64}/g" \
-              packaging/homebrew/plasma.rb > artifacts/plasma.rb
-
           ls -la artifacts
+          cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
           cat artifacts/SHA256SUMS.txt
       - name: create github release
         uses: softprops/action-gh-release@v2
