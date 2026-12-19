@@ -22,6 +22,26 @@ made by ryze ([github.com/snipe1337](https://github.com/snipe1337)) · [discord.
   - safe non-destructive migration (`plasma import pm2 --dry-run`), `plasma export`, `plasma doctor`, `plasma benchmark`, `plasma history`, `plasma health`, `plasma cleanup`.
 - **fixes concrete pm2 bugs**: exclusive daemon lockfile (no duplicate daemon race), scoped windows named pipes, generation-tracked exit handling (`#6142`, `#6178`), atomic per-app reload lock (`#6129`), anchored runtime detection (`#5990`), o(n) arg tokenizer (`#6075`), no `vm.runInThisContext` on json/dump files, exact null-device matching, per-process `kill_signal`, fixed `scale -N`, systemd `ExecStop` self-kill guard (`#5000`).
 
+## install
+
+linux / macos:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/snipe1337/plasma/main/scripts/install.sh | sh
+```
+
+windows (powershell):
+
+```powershell
+irm https://raw.githubusercontent.com/snipe1337/plasma/main/scripts/install.ps1 | iex
+```
+
+build from source (rust required):
+
+```bash
+cargo build --release -p plasma-cli
+```
+
 ## quick start
 
 ```bash
