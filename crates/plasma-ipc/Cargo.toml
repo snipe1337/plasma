@@ -1,0 +1,20 @@
+[package]
+name = "plasma-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "framed async ipc protocol over unix domain sockets and windows named pipes"
+
+[dependencies]
+plasma-core.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+plasma-platform.workspace = true
+chrono.workspace = true
