@@ -1,0 +1,20 @@
+# Maintainer: ryze <github.com/snipe1337>
+pkgname=plasma-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="lightweight, high-performance process manager written in rust (pm2 replacement)"
+arch=('x86_64' 'aarch64')
+url="https://grave.lat"
+license=('AGPL-3.0-or-later')
+provides=('plasma')
+conflicts=('plasma')
+source_x86_64=("https://github.com/snipe1337/plasma/releases/download/v${pkgver}/plasma-x86_64-unknown-linux-gnu.tar.gz")
+source_aarch64=("https://github.com/snipe1337/plasma/releases/download/v${pkgver}/plasma-aarch64-unknown-linux-gnu.tar.gz")
+sha256sums_x86_64=('SKIP')
+sha256sums_aarch64=('SKIP')
+
+package() {
+  install -Dm755 "${srcdir}/plasma" "${pkgdir}/usr/bin/plasma"
+  install -Dm644 "${srcdir}/NOTICE.md" "${pkgdir}/usr/share/doc/${pkgname}/NOTICE.md"
+  install -Dm644 "${srcdir}/examples/plasma.toml" "${pkgdir}/usr/share/doc/${pkgname}/examples/plasma.toml"
+}

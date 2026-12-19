@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0",
+  "description": "lightweight, high-performance process manager written in rust (pm2 replacement)",
+  "homepage": "https://grave.lat",
+  "license": "AGPL-3.0-or-later",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/snipe1337/plasma/releases/download/v0.1.0/plasma-x86_64-pc-windows-msvc.zip",
+      "hash": "REPLACE_WITH_SHA256"
+    }
+  },
+  "bin": "plasma.exe",
+  "checkver": {
+    "github": "https://github.com/snipe1337/plasma"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/snipe1337/plasma/releases/download/v$version/plasma-x86_64-pc-windows-msvc.zip",
+        "hash": {
+          "url": "$url.sha256"
+        }
+      }
+    }
+  }
+}
