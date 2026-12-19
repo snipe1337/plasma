@@ -771,6 +771,8 @@ impl Supervisor {
                 .map(|s| (now_ms - s).max(0) as u64)
                 .unwrap_or(0);
             mp.info.uptime_started_ms = None;
+            mp.info.monit.cpu_percent = 0.0;
+            mp.info.monit.memory_bytes = 0;
             let _ = std::fs::remove_file(&mp.info.resolved_pid_file);
 
             let was_stopping =
@@ -1068,6 +1070,8 @@ impl Supervisor {
             mp.info.pid = None;
             mp.info.uptime_started_ms = None;
             mp.info.status = ProcessStatus::Stopped;
+            mp.info.monit.cpu_percent = 0.0;
+            mp.info.monit.memory_bytes = 0;
             let _ = self.events.send(PlasmaEvent::ProcessStatusChanged {
                 pm_id,
                 name: mp.info.name.clone(),

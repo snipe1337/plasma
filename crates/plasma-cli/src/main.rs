@@ -577,6 +577,32 @@ async fn dispatch(mut cli: Cli, client: &PlasmaClient, color: bool) -> i32 {
                 return 0;
             }
 
+            // pm2 parity: `plasma start <id|name|namespace|all>` starts/restarts an existing
+            // managed process when the target isn't a local file or command string with spaces.
+            if !tgt.contains(' ') && !Path::new(&tgt).exists() && !cli.force {
+                if let Ok(IpcResponse::Processes { processes }) =
+                    client.request(IpcRequest::List).await
+                {
+                    let matches_existing = tgt.eq_ignore_ascii_case("all")
+                        || processes.iter().any(|p| {
+                            p.pm_id.to_string() == tgt || p.name == tgt || p.namespace == tgt
+                        });
+                    if matches_existing {
+                        let update_env = cli.update_env.then(|| std::env::vars().collect());
+                        return simple_proc_action(
+                            client,
+                            IpcRequest::Restart {
+                                target: tgt,
+                                update_env,
+                            },
+                            &cli,
+                            color,
+                        )
+                        .await;
+                    }
+                }
+            }
+
             let raw_name = cli.name.clone().unwrap_or_else(|| {
                 if tgt.contains(' ') {
                     tgt.clone()
@@ -1698,6 +1724,13 @@ async fn stream_logs(
 
     if nostream.is_some() {
         return 0;
+    }
+
+    if !raw {
+        println!(
+            "{} tailing logs for [{target}] (last {lines} lines, ctrl+c to exit)…",
+            ui::prefix_info(color)
+        );
     }
 
     let filter_re = filter.and_then(|s| Regex::new(&s).ok());
