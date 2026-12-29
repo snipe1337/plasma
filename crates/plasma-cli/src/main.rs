@@ -263,11 +263,13 @@ enum Commands {
     /// scale an app (`+N`, `-N`, or absolute `N`)
     Scale { name: String, count: String },
 
-    /// tail and stream logs
+    /// tail and stream logs (also supports `plasma logs flush [target]`)
     #[command(alias = "log")]
     Logs {
         #[arg(default_value = "all")]
         target: String,
+        /// optional second argument (used by `plasma logs flush <target>`)
+        flush_target: Option<String>,
         #[arg(long, default_value_t = 15)]
         lines: usize,
         #[arg(long)]
@@ -875,6 +877,7 @@ async fn dispatch(mut cli: Cli, client: &PlasmaClient, color: bool) -> i32 {
         }
         Commands::Logs {
             target,
+            flush_target,
             lines,
             err,
             out,
@@ -883,13 +886,31 @@ async fn dispatch(mut cli: Cli, client: &PlasmaClient, color: bool) -> i32 {
             highlight,
             filter,
         } => {
+            if target.eq_ignore_ascii_case("flush") {
+                return simple_ok_action(
+                    client,
+                    IpcRequest::Flush {
+                        target: flush_target,
+                    },
+                    cli.json,
+                    color,
+                )
+                .await;
+            }
+            if let Some(extra) = flush_target {
+                eprintln!(
+                    "{} unexpected argument '{extra}' (did you mean `plasma logs {target}` or `plasma flush {extra}`?)",
+                    ui::prefix_err(color)
+                );
+                return 2;
+            }
             stream_logs(
                 client,
                 &target,
                 lines,
                 out,
                 err,
-                raw || nostream && raw,
+                raw,
                 nostream.then_some(()),
                 filter.or(highlight),
                 color,
@@ -1690,6 +1711,7 @@ async fn stream_logs(
         return 1;
     }
 
+    let mut printed_any = false;
     if let Ok(IpcResponse::LogsTail { entries }) = client
         .request(IpcRequest::LogsTail {
             target: target.to_string(),
@@ -1708,6 +1730,7 @@ async fn stream_logs(
                 );
             }
             for l in e.lines {
+                printed_any = true;
                 if raw {
                     println!("{l}");
                 } else {
@@ -1720,6 +1743,13 @@ async fn stream_logs(
                 }
             }
         }
+    }
+
+    if !raw && !printed_any {
+        println!(
+            "{} no existing log lines for [{target}]",
+            ui::prefix_info(color)
+        );
     }
 
     if nostream.is_some() {

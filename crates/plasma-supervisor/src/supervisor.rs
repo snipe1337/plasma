@@ -1618,6 +1618,9 @@ impl Supervisor {
         match target {
             Some(t) => {
                 let ids = self.resolve_targets(t).await;
+                if ids.is_empty() {
+                    return Err(PlasmaError::ProcessNotFound(t.to_string()));
+                }
                 let handles: Vec<ProcessLogHandle> = {
                     let st = self.state.lock().await;
                     ids.iter()

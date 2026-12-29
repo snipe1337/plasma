@@ -66,10 +66,14 @@ impl StreamWriter {
             return Ok(());
         }
         self.file = None;
-        let f = OpenOptions::new()
+        let _ = OpenOptions::new()
             .create(true)
             .write(true)
             .truncate(true)
+            .open(&self.path)?;
+        let f = OpenOptions::new()
+            .create(true)
+            .append(true)
             .open(&self.path)?;
         self.file = Some(f);
         self.current_bytes = 0;
