@@ -126,3 +126,48 @@ async fn test_crash_recovery_and_stop_exit_codes() {
     sup.shutdown_all(false).await;
     let _ = std::fs::remove_dir_all(&paths.home);
 }
+
+#[tokio::test]
+async fn test_logs_survive_invalid_utf8_and_flush() {
+    let paths = temp_paths("utf8logs");
+    let script = paths.home.join("bytes.js");
+    std::fs::write(
+        &script,
+        r#"
+process.stdout.write(Buffer.from([0xff, 0xfe, 0x0a]));
+process.stdout.write("after-bad-utf8-stdout\n");
+process.stderr.write(Buffer.from([0xc3, 0x28, 0x0a]));
+process.stderr.write("after-bad-utf8-stderr\n");
+setInterval(() => {}, 1000);
+"#,
+    )
+    .unwrap();
+
+    let sup = Supervisor::new(paths.clone(), SupervisorConfig::default());
+    let mut spec = ProcessSpec::new("bytes", script.to_string_lossy().to_string());
+    spec.restart.kill_timeout_ms = 200;
+    let launched = sup.start_spec(spec).await.expect("start bytes");
+
+    let mut out = String::new();
+    let mut err = String::new();
+    for _ in 0..50 {
+        out = std::fs::read_to_string(&launched[0].resolved_out_log).unwrap_or_default();
+        err = std::fs::read_to_string(&launched[0].resolved_err_log).unwrap_or_default();
+        if out.contains("after-bad-utf8-stdout") && err.contains("after-bad-utf8-stderr") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(out.contains("after-bad-utf8-stdout"), "out was: {out:?}");
+    assert!(err.contains("after-bad-utf8-stderr"), "err was: {err:?}");
+
+    sup.flush_logs(Some("bytes")).await.expect("flush bytes");
+    let out_after = std::fs::read_to_string(&launched[0].resolved_out_log).unwrap_or_default();
+    assert!(
+        out_after.is_empty(),
+        "expected empty out log after flush, got {out_after:?}"
+    );
+
+    sup.shutdown_all(false).await;
+    let _ = std::fs::remove_dir_all(&paths.home);
+}

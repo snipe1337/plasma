@@ -627,33 +627,74 @@ impl Supervisor {
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
 
-        // pump stdout/stderr asynchronously:
-        // - on unix: non-blocking epoll/kqueue (zero extra threads even for 1,000+ processes).
+        // pump stdout/stderr asynchronously using lossy byte reading:
+        // - never dies on invalid utf-8 bytes (unlike `lines()`)
+        // - handles \r\n and trailing partial lines on eof
+        // - on unix: non-blocking epoll/kqueue (zero extra threads even for 1,000+ processes)
         // - on windows: dedicated tiny-stack reader threads so tokio's blocking pool and
-        //   runtime shutdown never stall on anonymous pipe ReadFile calls.
+        //   runtime shutdown never stall on anonymous pipe ReadFile calls
         #[cfg(unix)]
         {
-            if let Some(out) = stdout {
-                let lh = log_handle.clone();
-                tokio::spawn(async move {
-                    let mut reader = BufReader::new(out).lines();
-                    while let Ok(Some(line)) = reader.next_line().await {
-                        lh.write_line(LogStream::Out, &line).await;
+            async fn pump_async<R: tokio::io::AsyncRead + Unpin>(
+                pipe: R,
+                stream: LogStream,
+                lh: ProcessLogHandle,
+            ) {
+                let mut reader = BufReader::new(pipe);
+                let mut buf = Vec::with_capacity(256);
+                loop {
+                    buf.clear();
+                    match reader.read_until(b'\n', &mut buf).await {
+                        Ok(0) => break,
+                        Ok(_) => {
+                            while matches!(buf.last(), Some(b'\n' | b'\r')) {
+                                buf.pop();
+                            }
+                            let line = String::from_utf8_lossy(&buf);
+                            lh.write_line(stream, &line).await;
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(_) => break,
                     }
-                });
+                }
+            }
+            if let Some(out) = stdout {
+                tokio::spawn(pump_async(out, LogStream::Out, log_handle.clone()));
             }
             if let Some(err) = stderr {
-                let lh = log_handle.clone();
-                tokio::spawn(async move {
-                    let mut reader = BufReader::new(err).lines();
-                    while let Ok(Some(line)) = reader.next_line().await {
-                        lh.write_line(LogStream::Err, &line).await;
-                    }
-                });
+                tokio::spawn(pump_async(err, LogStream::Err, log_handle.clone()));
             }
         }
         #[cfg(windows)]
         {
+            fn pump_blocking(
+                file: std::fs::File,
+                stream: LogStream,
+                lh: ProcessLogHandle,
+                rt: tokio::runtime::Handle,
+            ) {
+                use std::io::BufRead;
+                let mut reader = std::io::BufReader::new(file);
+                let mut buf = Vec::with_capacity(256);
+                loop {
+                    buf.clear();
+                    match reader.read_until(b'\n', &mut buf) {
+                        Ok(0) => break,
+                        Ok(_) => {
+                            while matches!(buf.last(), Some(b'\n' | b'\r')) {
+                                buf.pop();
+                            }
+                            let line = String::from_utf8_lossy(&buf).into_owned();
+                            let lh2 = lh.clone();
+                            rt.spawn(async move {
+                                lh2.write_line(stream, &line).await;
+                            });
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                        Err(_) => break,
+                    }
+                }
+            }
             let rt = tokio::runtime::Handle::current();
             if let Some(out) = stdout {
                 let lh = log_handle.clone();
@@ -663,16 +704,7 @@ impl Supervisor {
                     let _ = std::thread::Builder::new()
                         .name(format!("plasma-out-{pm_id}"))
                         .stack_size(128 * 1024)
-                        .spawn(move || {
-                            use std::io::BufRead;
-                            let reader = std::io::BufReader::new(file);
-                            for line in reader.lines().map_while(|l| l.ok()) {
-                                let lh2 = lh.clone();
-                                rt_c.spawn(async move {
-                                    lh2.write_line(LogStream::Out, &line).await;
-                                });
-                            }
-                        });
+                        .spawn(move || pump_blocking(file, LogStream::Out, lh, rt_c));
                 }
             }
             if let Some(err) = stderr {
@@ -682,16 +714,7 @@ impl Supervisor {
                     let _ = std::thread::Builder::new()
                         .name(format!("plasma-err-{pm_id}"))
                         .stack_size(128 * 1024)
-                        .spawn(move || {
-                            use std::io::BufRead;
-                            let reader = std::io::BufReader::new(file);
-                            for line in reader.lines().map_while(|l| l.ok()) {
-                                let lh2 = lh.clone();
-                                rt.spawn(async move {
-                                    lh2.write_line(LogStream::Err, &line).await;
-                                });
-                            }
-                        });
+                        .spawn(move || pump_blocking(file, LogStream::Err, lh, rt));
                 }
             }
         }
