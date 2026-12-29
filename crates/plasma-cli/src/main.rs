@@ -550,8 +550,15 @@ async fn dispatch(mut cli: Cli, client: &PlasmaClient, color: bool) -> i32 {
                         return 1;
                     }
                 };
+                let eco_dir = Path::new(&tgt)
+                    .canonicalize()
+                    .ok()
+                    .and_then(|p| p.parent().map(|d| d.to_string_lossy().to_string()));
                 let mut all_procs = Vec::new();
                 for mut spec in eco.apps {
+                    if spec.cwd.is_none() {
+                        spec.cwd = eco_dir.clone();
+                    }
                     apply_cli_overrides(&mut spec, &cli, &app_args);
                     match client.request(IpcRequest::Start { spec }).await {
                         Ok(IpcResponse::Processes { mut processes }) => {
@@ -1490,7 +1497,20 @@ fn apply_cli_overrides(spec: &mut ProcessSpec, cli: &Cli, app_args: &[String]) {
         spec.interpreter_args = plasma_core::split_args_safe(ia);
     }
     if let Some(ref cwd) = cli.cwd {
-        spec.cwd = Some(cwd.clone());
+        let p = Path::new(cwd);
+        let abs = if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            std::env::current_dir()
+                .map(|cur| cur.join(p))
+                .unwrap_or_else(|_| p.to_path_buf())
+        };
+        spec.cwd = Some(abs.to_string_lossy().to_string());
+    } else if spec.cwd.is_none() {
+        // default to caller's shell cwd (matching pm2), never the daemon's cwd
+        spec.cwd = std::env::current_dir()
+            .ok()
+            .map(|p| p.to_string_lossy().to_string());
     }
     if let Some(ref inst) = cli.instances {
         spec.instances = if inst.eq_ignore_ascii_case("max") {
