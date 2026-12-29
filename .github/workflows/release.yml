@@ -93,6 +93,7 @@ jobs:
   publish:
     name: publish github release
     needs: build
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -101,6 +102,10 @@ jobs:
           merge-multiple: true
       - name: generate combined checksums
         run: |
+          if ! compgen -G "artifacts/*.sha256" > /dev/null; then
+            echo "no build artifacts were produced"
+            exit 1
+          fi
           ls -la artifacts
           cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
           cat artifacts/SHA256SUMS.txt
